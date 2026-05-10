@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchHistory } from '@/components/profile/search/useSearchHistory';
 
 export default function SearchFilter() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { recordSearch } = useSearchHistory();
 
     const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
     const [rentType, setRentType] = useState(searchParams.get('rentType') || '');
@@ -19,6 +21,15 @@ export default function SearchFilter() {
         if (minRent) params.set('minRent', minRent);
         if (maxRent) params.set('maxRent', maxRent);
         params.set('page', '1');
+
+        // 记录搜索历史
+        recordSearch({
+            keyword,
+            rentType: rentType ? (rentType as 'WHOLE' | 'SHARED') : undefined,
+            minRent: minRent ? parseInt(minRent) : undefined,
+            maxRent: maxRent ? parseInt(maxRent) : undefined,
+        });
+
         router.push(`/?${params.toString()}`);
     };
 

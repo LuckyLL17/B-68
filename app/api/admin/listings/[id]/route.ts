@@ -50,7 +50,28 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const updatedListing = await prisma.listing.update({
       where: { id },
       data: result.data,
-      include: {
+    });
+    
+    // 查询完整的房源信息（包含作者）
+    const listingWithAuthor = await prisma.listing.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        rent: true,
+        address: true,
+        rentType: true,
+        area: true,
+        floor: true,
+        tags: true,
+        description: true,
+        contactPhone: true,
+        images: true,
+        status: true,
+        rejectReason: true,
+        authorId: true,
+        createdAt: true,
+        updatedAt: true,
         author: {
           select: {
             id: true,
@@ -61,7 +82,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       },
     });
     
-    return successResponse(updatedListing, '房源信息已更新');
+    return successResponse(listingWithAuthor, '房源信息已更新');
     
   } catch (error) {
     console.error('Admin update listing error:', error);

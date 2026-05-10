@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/stores/auth-store';
-import { Home } from 'lucide-react';
+import { Home, UserCircle } from 'lucide-react';
 
 export default function Navbar() {
     const router = useRouter();
@@ -16,6 +16,13 @@ export default function Navbar() {
         if (isLoggedIn) {
             return (
                 <>
+                    <Link
+                        href="/profile"
+                        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-950"
+                        title="用户画像"
+                    >
+                        <UserCircle className="h-5 w-5" />
+                    </Link>
                     <span className="hidden text-sm text-slate-600 sm:inline">
                         {user?.nickname}
                         {isAdmin && <span className="ml-1 text-sky-600">(管理员)</span>}
@@ -76,6 +83,12 @@ export default function Navbar() {
                                         className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
                                     >
                                         我的发布
+                                    </Link>
+                                    <Link
+                                        href="/profile"
+                                        className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
+                                    >
+                                        用户画像
                                     </Link>
                                 </>
                             )}

@@ -80,7 +80,7 @@ npm run dev
 
 本地开发默认运行在：
 
-- `http://localhost:3001`
+- `http://localhost:3002`
 
 ## 环境变量
 

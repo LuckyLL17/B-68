@@ -9,6 +9,7 @@ import ContactPanel from '@/components/listing/ContactPanel';
 import ListingImageGallery from '@/components/listing/ListingImageGallery';
 import { ApiRequestError, apiClient } from '@/lib/api-client';
 import { Listing } from '@/lib/types';
+import { useBrowsingHistory } from '@/components/profile/browsing/useBrowsingHistory';
 
 interface ListingDetailResponse {
     data: Listing;
@@ -52,6 +53,7 @@ export default function ListingDetailPage({
     const [listing, setListing] = useState<Listing | null>(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
+    const { recordBrowsing } = useBrowsingHistory();
 
     useEffect(() => {
         const fetchListing = async () => {
@@ -61,6 +63,8 @@ export default function ListingDetailPage({
             try {
                 const res = await apiClient.get<ListingDetailResponse>(`/listings/${params.id}`);
                 setListing(res.data);
+                // 记录浏览历史
+                recordBrowsing(res.data);
             } catch (error) {
                 const apiError = error as ApiRequestError;
                 if (apiError.status === 404) {

@@ -61,7 +61,23 @@ export async function GET(request: NextRequest) {
     const [listings, total] = await Promise.all([
       prisma.listing.findMany({
         where,
-        include: {
+        select: {
+          id: true,
+          title: true,
+          rent: true,
+          address: true,
+          rentType: true,
+          area: true,
+          floor: true,
+          tags: true,
+          description: true,
+          contactPhone: true,
+          images: true,
+          status: true,
+          rejectReason: true,
+          authorId: true,
+          createdAt: true,
+          updatedAt: true,
           author: {
             select: {
               id: true,
