@@ -9,6 +9,7 @@ import ContactPanel from '@/components/listing/ContactPanel';
 import ListingImageGallery from '@/components/listing/ListingImageGallery';
 import { ApiRequestError, apiClient } from '@/lib/api-client';
 import { Listing } from '@/lib/types';
+import { useAuthStore } from '@/stores/auth-store';
 
 interface ListingDetailResponse {
     data: Listing;
@@ -52,6 +53,19 @@ export default function ListingDetailPage({
     const [listing, setListing] = useState<Listing | null>(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
+    const { isLoggedIn } = useAuthStore();
+
+    // 记录浏览历史
+    const recordView = async (listingId: string) => {
+        if (!isLoggedIn) return;
+
+        try {
+            await apiClient.post('/user-behavior/view-history', { listingId });
+        } catch (error) {
+            // 静默失败，不影响用户体验
+            console.error('记录浏览历史失败:', error);
+        }
+    };
 
     useEffect(() => {
         const fetchListing = async () => {
@@ -61,6 +75,9 @@ export default function ListingDetailPage({
             try {
                 const res = await apiClient.get<ListingDetailResponse>(`/listings/${params.id}`);
                 setListing(res.data);
+
+                // 加载成功后记录浏览历史
+                void recordView(params.id);
             } catch (error) {
                 const apiError = error as ApiRequestError;
                 if (apiError.status === 404) {
@@ -76,7 +93,7 @@ export default function ListingDetailPage({
         };
 
         void fetchListing();
-    }, [params.id]);
+    }, [params.id, isLoggedIn]);
 
     if (loading) {
         return (

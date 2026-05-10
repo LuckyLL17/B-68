@@ -9,6 +9,8 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   initialized: boolean;
+  isLoggedIn: boolean;
+  isAdmin: boolean;
   initializeAuth: () => Promise<void>;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
@@ -27,6 +29,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   loading: true,
   initialized: false,
+  isLoggedIn: false,
+  isAdmin: false,
 
   initializeAuth: async () => {
     if (get().initialized) {
@@ -35,16 +39,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     const token = localStorage.getItem('token');
     if (!token) {
-      set({ user: null, loading: false, initialized: true });
+      set({ user: null, loading: false, initialized: true, isLoggedIn: false, isAdmin: false });
       return;
     }
 
     try {
       const res = await apiClient.get<MeResponse>('/auth/me');
-      set({ user: res.data, loading: false, initialized: true });
+      set({
+        user: res.data,
+        loading: false,
+        initialized: true,
+        isLoggedIn: true,
+        isAdmin: res.data.role === 'ADMIN',
+      });
     } catch {
       localStorage.removeItem('token');
-      set({ user: null, loading: false, initialized: true });
+      set({ user: null, loading: false, initialized: true, isLoggedIn: false, isAdmin: false });
     }
   },
 
@@ -52,7 +62,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const res = await apiClient.post<AuthApiResponse>('/auth/login', input);
       localStorage.setItem('token', res.data.token);
-      set({ user: res.data.user, initialized: true });
+      set({
+        user: res.data.user,
+        initialized: true,
+        isLoggedIn: true,
+        isAdmin: res.data.user.role === 'ADMIN',
+      });
       toast.success('登录成功');
     } catch (error) {
       const message = error instanceof Error ? error.message : '登录失败';
@@ -65,7 +80,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const res = await apiClient.post<AuthApiResponse>('/auth/register', input);
       localStorage.setItem('token', res.data.token);
-      set({ user: res.data.user, initialized: true });
+      set({
+        user: res.data.user,
+        initialized: true,
+        isLoggedIn: true,
+        isAdmin: res.data.user.role === 'ADMIN',
+      });
       toast.success('注册成功');
     } catch (error) {
       const message = error instanceof Error ? error.message : '注册失败';
@@ -76,7 +96,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem('token');
-    set({ user: null, initialized: true });
+    set({ user: null, initialized: true, isLoggedIn: false, isAdmin: false });
     toast.success('已退出登录');
   },
 }));

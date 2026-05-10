@@ -32,10 +32,16 @@ function selectFields<T extends Record<string, any>>(
 // 模拟 Prisma Client API
 export const prisma = {
   user: {
-    findUnique: async ({ where }: { where: { email?: string; id?: string } }) => {
+    findUnique: async ({ where, select }: { where: { email?: string; id?: string }; select?: any }) => {
       const user = await memoryDB.findUniqueUser(where);
       if (!user) return null;
       const { password, ...userWithoutPassword } = user;
+
+      // 如果需要选择特定字段
+      if (select) {
+        return selectFields(userWithoutPassword, select);
+      }
+
       return userWithoutPassword;
     },
     findFirst: async ({ where }: { where: { email?: string; id?: string } }) => {
@@ -50,16 +56,15 @@ export const prisma = {
       return userWithoutPassword;
     },
     count: async () => {
-      // 简化实现
       return 0;
     },
   },
-  
+
   listing: {
     findUnique: async ({ where, select }: { where: { id: string }; select?: any }) => {
       const listing = await memoryDB.findUniqueListing(where);
       if (!listing) return null;
-      
+
       // 添加 author 关联
       if (select?.author) {
         const author = await memoryDB.findUserById(listing.authorId);
@@ -68,10 +73,10 @@ export const prisma = {
           (listing as any).author = authorWithoutPassword;
         }
       }
-      
+
       return select ? selectFields(listing, select) : listing;
     },
-    
+
     findMany: async (options: {
       where?: Record<string, unknown>;
       orderBy?: Record<string, string>;
@@ -80,7 +85,7 @@ export const prisma = {
       select?: any;
     } = {}) => {
       let listings = await memoryDB.findManyListings(options);
-      
+
       // 处理 select 中的 author 关联
       if (options.select?.author) {
         listings = await Promise.all(listings.map(async (listing) => {
@@ -92,35 +97,159 @@ export const prisma = {
           return listing;
         }));
       }
-      
+
       return listings.map(l => options.select ? selectFields(l, options.select) : l);
     },
-    
+
     create: async ({ data, select }: { data: any; select?: any }) => {
       const listing = await memoryDB.createListing(data);
       return select ? selectFields(listing, select) : listing;
     },
-    
+
     update: async ({ where, data }: { where: { id: string }; data: any }) => {
       const listing = await memoryDB.updateListing(where.id, data);
       return listing;
     },
-    
+
     delete: async ({ where }: { where: { id: string } }) => {
       const success = await memoryDB.deleteListing(where.id);
       return success ? { id: where.id } : null;
     },
-    
+
     count: async (args?: { where?: Record<string, unknown> }) => {
       return memoryDB.countListings(args?.where);
     },
   },
-  
+
+  // 浏览历史
+  viewHistory: {
+    findFirst: async (options: {
+      where?: Record<string, unknown>;
+    } = {}) => {
+      const results = await memoryDB.findManyViewHistory({ ...options, take: 1 });
+      return results[0] || null;
+    },
+
+    findMany: async (options: {
+      where?: Record<string, unknown>;
+      orderBy?: Record<string, string>;
+      skip?: number;
+      take?: number;
+      include?: Record<string, unknown>;
+    } = {}) => {
+      return memoryDB.findManyViewHistory(options);
+    },
+
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createViewHistory(data);
+    },
+
+    update: async ({ where, data }: { where: { id: string }; data: any }) => {
+      return memoryDB.updateViewHistory(where.id, data);
+    },
+
+    deleteMany: async ({ where }: { where: { id?: string; userId?: string } }) => {
+      if (where.id && where.userId) {
+        const count = await memoryDB.deleteViewHistory(where.id, where.userId);
+        return { count };
+      }
+      if (where.userId) {
+        const count = await memoryDB.clearViewHistoryByUserId(where.userId);
+        return { count };
+      }
+      return { count: 0 };
+    },
+
+    count: async (args?: { where?: Record<string, unknown> }) => {
+      return memoryDB.countViewHistory(args?.where);
+    },
+  },
+
+  // 搜索历史
+  searchHistory: {
+    findFirst: async (options: {
+      where?: Record<string, unknown>;
+    } = {}) => {
+      const results = await memoryDB.findManySearchHistory({ ...options, take: 1 });
+      return results[0] || null;
+    },
+
+    findMany: async (options: {
+      where?: Record<string, unknown>;
+      orderBy?: Record<string, string>;
+      take?: number;
+    } = {}) => {
+      return memoryDB.findManySearchHistory(options);
+    },
+
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createSearchHistory(data);
+    },
+
+    update: async ({ where, data }: { where: { id: string }; data: any }) => {
+      return memoryDB.updateSearchHistory(where.id, data);
+    },
+
+    deleteMany: async ({ where }: { where: { id?: string; userId?: string } }) => {
+      if (where.id && where.userId) {
+        const count = await memoryDB.deleteSearchHistory(where.id, where.userId);
+        return { count };
+      }
+      if (where.userId) {
+        const count = await memoryDB.clearSearchHistoryByUserId(where.userId);
+        return { count };
+      }
+      return { count: 0 };
+    },
+
+    count: async (args?: { where?: Record<string, unknown> }) => {
+      return memoryDB.countSearchHistory(args?.where);
+    },
+  },
+
+  // 用户标签
+  userTag: {
+    findUnique: async (options: {
+      where: { userId_tag?: { userId: string; tag: string }; id?: string };
+    }) => {
+      if (options.where.userId_tag) {
+        return memoryDB.findUserTagByUserAndTag(
+          options.where.userId_tag.userId,
+          options.where.userId_tag.tag as any
+        );
+      }
+      return null;
+    },
+
+    findMany: async (options: {
+      where?: Record<string, unknown>;
+      orderBy?: Record<string, string>;
+    } = {}) => {
+      return memoryDB.findManyUserTags(options);
+    },
+
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createUserTag(data);
+    },
+
+    update: async ({ where, data }: { where: { id: string }; data: any }) => {
+      return memoryDB.updateUserTag(where.id, data);
+    },
+
+    deleteMany: async ({ where }: { where: { userId?: string; tag?: string } }) => {
+      if (where.userId && where.tag) {
+        const count = await memoryDB.deleteUserTagByUserAndTag(where.userId, where.tag as any);
+        return { count };
+      }
+      return { count: 0 };
+    },
+  },
+
   // 模拟 $transaction
   $transaction: async <T>(promises: Promise<T>[]): Promise<T[]> => {
     return Promise.all(promises);
   },
-  
+
   // 模拟 $connect/$disconnect（空实现）
   $connect: async () => {},
   $disconnect: async () => {},

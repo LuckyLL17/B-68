@@ -77,6 +77,12 @@ export default function Navbar() {
                                     >
                                         我的发布
                                     </Link>
+                                    <Link
+                                        href="/profile"
+                                        className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
+                                    >
+                                        我的画像
+                                    </Link>
                                 </>
                             )}
                             {isAdmin && (
