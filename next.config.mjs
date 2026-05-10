@@ -1,3 +1,5 @@
+const corsAllowedOrigin = process.env.CORS_ALLOWED_ORIGIN;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // 仅用作 API 服务，禁用不必要的功能
@@ -8,16 +10,20 @@ const nextConfig = {
     instrumentationHook: true,
   },
   
-  // 允许跨域请求（开发环境）
+  // API CORS（仅在显式配置 CORS_ALLOWED_ORIGIN 时启用）
   async headers() {
+    if (!corsAllowedOrigin) {
+      return [];
+    }
+
     return [
       {
         source: '/api/:path*',
         headers: [
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Origin', value: corsAllowedOrigin },
           { key: 'Access-Control-Allow-Methods', value: 'GET,DELETE,PATCH,POST,PUT,OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization' },
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' },
+          { key: 'Vary', value: 'Origin' },
         ],
       },
     ];

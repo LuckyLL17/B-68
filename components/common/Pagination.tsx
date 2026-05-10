@@ -1,20 +1,28 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import React from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 interface PaginationProps {
     current: number;
     total: number;
+    onChange?: (page: number) => void;
 }
 
-export default function Pagination({ current, total }: PaginationProps) {
+export default function Pagination({ current, total, onChange }: PaginationProps) {
     const router = useRouter();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
 
     const handlePageChange = (page: number) => {
+        if (onChange) {
+            onChange(page);
+            return;
+        }
+
         const params = new URLSearchParams(searchParams);
         params.set('page', page.toString());
-        router.push(`/?${params.toString()}`);
+        router.push(`${pathname}?${params.toString()}`);
     };
 
     const pages = Array.from({ length: total }, (_, i) => i + 1);
@@ -25,7 +33,7 @@ export default function Pagination({ current, total }: PaginationProps) {
     );
 
     return (
-        <div className="flex justify-center space-x-2 mt-8">
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
             <button
                 disabled={current <= 1}
                 onClick={() => handlePageChange(current - 1)}
@@ -59,5 +67,3 @@ export default function Pagination({ current, total }: PaginationProps) {
         </div>
     );
 }
-
-import React from 'react';

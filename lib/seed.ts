@@ -5,12 +5,23 @@
 import prisma from './prisma';
 import { hashPassword } from './auth';
 
-const ADMIN_EMAIL = 'admin@example.com';
-const ADMIN_PASSWORD = 'admin123';
-const ADMIN_NICKNAME = '管理员';
+const ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD;
+const ADMIN_NICKNAME = process.env.ADMIN_SEED_NICKNAME?.trim() || '管理员';
+const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
 export async function seedDatabase() {
   try {
+    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+      console.info('ℹ️ Skip admin seed: ADMIN_SEED_EMAIL or ADMIN_SEED_PASSWORD is not set');
+      return;
+    }
+
+    if (ADMIN_PASSWORD.length < MIN_ADMIN_PASSWORD_LENGTH) {
+      console.warn(`⚠️ Skip admin seed: ADMIN_SEED_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`);
+      return;
+    }
+
     // 检查管理员是否已存在
     const existingAdmin = await prisma.user.findUnique({
       where: { email: ADMIN_EMAIL },
@@ -27,9 +38,9 @@ export async function seedDatabase() {
           role: 'ADMIN',
         },
       });
-      console.log(`✅ Default admin created: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+      console.log(`✅ Seed admin created: ${ADMIN_EMAIL}`);
     } else {
-      console.log(`✅ Admin already exists: ${ADMIN_EMAIL}`);
+      console.log(`✅ Seed admin already exists: ${ADMIN_EMAIL}`);
     }
   } catch (error) {
     console.error('❌ Failed to seed database:', error);

@@ -35,6 +35,26 @@ export const rentTypeEnum = z.enum(['WHOLE', 'SHARED']);
  */
 export const listingStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 
+const phoneSchema = z
+  .string()
+  .trim()
+  .min(6, '联系电话至少6位')
+  .max(30, '联系电话最多30位')
+  .regex(/^[\d+\-()\s]+$/, '联系电话格式不正确');
+
+const imageSourceSchema = z.string().refine((value) => {
+  if (value.startsWith('data:image/')) {
+    return true;
+  }
+
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}, '图片必须为有效的图片链接或上传内容');
+
 /**
  * 创建房源验证
  */
@@ -48,7 +68,8 @@ export const createListingSchema = z.object({
   floor: z.string().max(20, '楼层信息最多20个字符').optional(),
   tags: z.array(z.string().max(10)).max(10, '最多10个标签').optional(),
   description: z.string().max(2000, '描述最多2000个字符').optional(),
-  images: z.array(z.string().url('图片必须为有效URL')).max(9, '最多9张图片').optional(),
+  contactPhone: phoneSchema,
+  images: z.array(imageSourceSchema).max(9, '最多9张图片').optional(),
 });
 
 /**

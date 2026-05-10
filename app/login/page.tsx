@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/stores/auth-store';
 
 export default function LoginPage() {
+    const router = useRouter();
     const { login, loading } = useAuth();
     const [form, setForm] = useState({
         email: '',
@@ -15,8 +17,13 @@ export default function LoginPage() {
         e.preventDefault();
         try {
             await login(form);
+            const redirectPath =
+                typeof window !== 'undefined'
+                    ? new URLSearchParams(window.location.search).get('redirect') || '/'
+                    : '/';
+            router.push(redirectPath);
         } catch (err) {
-            // Error handled by Toast in AuthContext
+            // Error handled by Toast in Zustand store
         }
     };
 

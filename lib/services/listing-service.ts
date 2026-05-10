@@ -71,17 +71,3 @@ export async function getListings(query: ListingQuery) {
         },
     };
 }
-
-export async function getListingById(id: string) {
-    return prisma.listing.findUnique({
-        where: { id },
-        include: {
-            author: {
-                select: {
-                    id: true,
-                    nickname: true,
-                },
-            },
-        },
-    });
-}

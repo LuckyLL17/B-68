@@ -31,9 +31,8 @@ export default function SearchFilter() {
     };
 
     return (
-        <div className="card mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {/* 关键词搜索 */}
+        <div className="rounded-[32px] border border-white/70 bg-white/90 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.1)] backdrop-blur sm:p-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                 <div className="md:col-span-2">
                     <input
                         value={keyword}
@@ -45,7 +44,6 @@ export default function SearchFilter() {
                     />
                 </div>
 
-                {/* 租房类型 */}
                 <div>
                     <select
                         value={rentType}
@@ -80,8 +78,7 @@ export default function SearchFilter() {
                 </div>
             </div>
 
-            {/* 按钮 */}
-            <div className="flex justify-end space-x-4 mt-4">
+            <div className="mt-5 flex flex-col justify-end gap-3 sm:flex-row">
                 <button onClick={resetFilters} className="btn btn-secondary">
                     重置
                 </button>

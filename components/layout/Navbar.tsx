@@ -1,25 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/stores/auth-store';
 import { Home } from 'lucide-react';
 
 export default function Navbar() {
+    const router = useRouter();
     const { user, isLoggedIn, isAdmin, logout, loading } = useAuth();
 
     // 防止在加载认证状态时闪烁登录/注册按钮
     const renderUserActions = () => {
-        if (loading) return <div className="w-20 h-8 bg-gray-100 animate-pulse rounded-md" />;
+        if (loading) return <div className="h-10 w-20 animate-pulse rounded-2xl bg-slate-200" />;
 
         if (isLoggedIn) {
             return (
                 <>
-                    <span className="text-gray-600 text-sm hidden sm:inline">
+                    <span className="hidden text-sm text-slate-600 sm:inline">
                         {user?.nickname}
-                        {isAdmin && <span className="text-primary-600 ml-1">(管理员)</span>}
+                        {isAdmin && <span className="ml-1 text-sky-600">(管理员)</span>}
                     </span>
                     <button
-                        onClick={logout}
+                        onClick={() => {
+                            logout();
+                            router.push('/login');
+                        }}
                         className="btn btn-secondary text-sm"
                     >
                         退出
@@ -41,19 +46,20 @@ export default function Navbar() {
     };
 
     return (
-        <header className="bg-white shadow-sm sticky top-0 z-50">
-            <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between h-16">
-                    {/* Logo & 主导航 */}
+        <header className="sticky top-0 z-50 border-b border-white/60 bg-white/78 backdrop-blur-xl">
+            <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="flex min-h-[72px] items-center justify-between py-4">
                     <div className="flex items-center space-x-8">
-                        <Link href="/" className="flex items-center text-xl font-bold text-primary-600">
-                            <Home className="w-6 h-6 mr-2" />
+                        <Link href="/" className="flex items-center text-xl font-semibold tracking-tight text-slate-950">
+                            <span className="mr-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg">
+                                <Home className="h-5 w-5" />
+                            </span>
                             租房平台
                         </Link>
-                        <div className="hidden md:flex space-x-4">
+                        <div className="hidden md:flex items-center space-x-2">
                             <Link
                                 href="/"
-                                className="text-gray-600 hover:text-primary-600 px-3 py-2 rounded-md"
+                                className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
                             >
                                 房源列表
                             </Link>
@@ -61,13 +67,13 @@ export default function Navbar() {
                                 <>
                                     <Link
                                         href="/publish"
-                                        className="text-gray-600 hover:text-primary-600 px-3 py-2 rounded-md"
+                                        className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
                                     >
                                         发布房源
                                     </Link>
                                     <Link
                                         href="/my-listings"
-                                        className="text-gray-600 hover:text-primary-600 px-3 py-2 rounded-md"
+                                        className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
                                     >
                                         我的发布
                                     </Link>
@@ -76,7 +82,7 @@ export default function Navbar() {
                             {isAdmin && (
                                 <Link
                                     href="/admin"
-                                    className="text-gray-600 hover:text-primary-600 px-3 py-2 rounded-md"
+                                    className="rounded-full px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
                                 >
                                     审核管理
                                 </Link>
@@ -84,7 +90,6 @@ export default function Navbar() {
                         </div>
                     </div>
 
-                    {/* 用户操作区 */}
                     <div className="flex items-center space-x-4">
                         {renderUserActions()}
                     </div>

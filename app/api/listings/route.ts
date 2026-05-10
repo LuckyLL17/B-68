@@ -101,6 +101,8 @@ export async function POST(request: NextRequest) {
     const listing = await prisma.listing.create({
       data: {
         ...result.data,
+        tags: result.data.tags ?? [],
+        images: result.data.images ?? [],
         authorId: authUser.userId,
         status: 'PENDING',
       },
@@ -114,6 +116,7 @@ export async function POST(request: NextRequest) {
         floor: true,
         tags: true,
         description: true,
+        contactPhone: true,
         images: true,
         status: true,
         createdAt: true,

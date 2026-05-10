@@ -1,7 +1,7 @@
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import type { Metadata } from 'next';
-import { AuthProvider } from '@/contexts/AuthContext';
+import AuthInitializer from '@/components/auth/AuthInitializer';
 
 export const metadata: Metadata = {
   title: '🏠 租房信息发布与查询平台',
@@ -16,10 +16,9 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <AuthProvider>
-          {children}
-          <Toaster position="top-center" />
-        </AuthProvider>
+        <AuthInitializer />
+        {children}
+        <Toaster position="top-center" />
       </body>
     </html>
   );

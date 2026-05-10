@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/stores/auth-store';
 
 export default function RegisterPage() {
+    const router = useRouter();
     const { register, loading } = useAuth();
     const [form, setForm] = useState({
         email: '',
@@ -16,8 +18,9 @@ export default function RegisterPage() {
         e.preventDefault();
         try {
             await register(form);
+            router.push('/');
         } catch (err) {
-            // Error handled by Toast in AuthContext
+            // Error handled by Toast in Zustand store
         }
     };
 

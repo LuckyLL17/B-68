@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
           floor: true,
           tags: true,
           description: true,
+          contactPhone: true,
           images: true,
           status: true,
           rejectReason: true,

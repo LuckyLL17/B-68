@@ -8,16 +8,19 @@ import { apiClient } from '@/lib/api-client';
 import { Listing, PaginationInfo, PaginatedResponse, ListingStatus } from '@/lib/types';
 import Pagination from '@/components/common/Pagination';
 import { toast } from 'react-hot-toast';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/stores/auth-store';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { Trash2, ExternalLink, CheckCircle, XCircle } from 'lucide-react';
 
 export default function AdminPage() {
-    const { user, isAdmin, loading: authLoading } = useAuth();
+    const { isAdmin, loading: authLoading } = useAuth();
     const [listings, setListings] = useState<Listing[]>([]);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState<PaginationInfo | null>(null);
     const [page, setPage] = useState(1);
     const [currentStatus, setCurrentStatus] = useState<ListingStatus>('PENDING');
+    const [pendingDelete, setPendingDelete] = useState<Listing | null>(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     // 审核相关的状态
     const [showReviewModal, setShowReviewModal] = useState(false);
@@ -47,15 +50,18 @@ export default function AdminPage() {
         }
     }, [isAdmin, page, currentStatus]);
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('确定要删除这个房源吗？此操作不可撤销。')) return;
-
+    const handleDelete = async () => {
+        if (!pendingDelete) return;
+        setDeleteLoading(true);
         try {
-            await apiClient.delete(`/admin/listings/${id}`);
+            await apiClient.delete(`/admin/listings/${pendingDelete.id}`);
             toast.success('删除成功');
+            setPendingDelete(null);
             fetchListings(page, currentStatus);
         } catch (error: any) {
             toast.error(error.message || '删除失败');
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
@@ -89,14 +95,13 @@ export default function AdminPage() {
     if (!isAdmin) return <div className="p-8 text-center text-red-500">权限不足</div>;
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.14),_transparent_26%),linear-gradient(180deg,_#f8fbff,_#ffffff)]">
             <Navbar />
 
-            <main className="flex-1 max-w-6xl mx-auto px-4 py-8 w-full">
-                <h1 className="text-2xl font-bold mb-8 text-gray-900">房源审核管理</h1>
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:px-8">
+                <h1 className="mb-8 text-3xl font-semibold tracking-tight text-slate-950">房源审核管理</h1>
 
-                {/* 状态筛选 */}
-                <div className="flex space-x-2 mb-8 bg-gray-100 p-1.5 rounded-xl self-start w-fit">
+                <div className="mb-8 flex w-fit space-x-2 rounded-[24px] border border-slate-200 bg-white/90 p-1.5 shadow-sm">
                     {(['PENDING', 'APPROVED', 'REJECTED'] as ListingStatus[]).map((status) => (
                         <button
                             key={status}
@@ -104,9 +109,9 @@ export default function AdminPage() {
                                 setCurrentStatus(status);
                                 setPage(1);
                             }}
-                            className={`px-6 py-2 rounded-lg font-medium transition-all ${currentStatus === status
-                                    ? 'bg-white text-gray-900 shadow-sm'
-                                    : 'text-gray-500 hover:text-gray-700'
+                            className={`rounded-2xl px-6 py-2.5 font-medium transition-all ${currentStatus === status
+                                    ? 'bg-slate-950 text-white shadow-lg'
+                                    : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
                             {status === 'PENDING' ? '待审核' : status === 'APPROVED' ? '已通过' : '已驳回'}
@@ -116,83 +121,83 @@ export default function AdminPage() {
 
                 {loading ? (
                     <div className="text-center py-20">
-                        <p className="text-gray-500">加载中...</p>
+                        <p className="text-slate-500">加载中...</p>
                     </div>
                 ) : listings.length === 0 ? (
-                    <div className="text-center py-20 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-                        <p className="text-gray-500">暂无{currentStatus === 'PENDING' ? '待审核' : currentStatus === 'APPROVED' ? '已通过' : '已驳回'}的房源</p>
+                    <div className="rounded-[32px] border border-dashed border-slate-300 bg-white/80 py-20 text-center shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
+                        <p className="text-slate-500">暂无{currentStatus === 'PENDING' ? '待审核' : currentStatus === 'APPROVED' ? '已通过' : '已驳回'}的房源</p>
                     </div>
                 ) : (
                     <div className="space-y-4">
                         {listings.map((listing) => (
-                            <div key={listing.id} className="card border-l-4 border-l-primary-500">
-                                <div className="flex flex-col md:flex-row justify-between items-start gap-6">
+                            <div key={listing.id} className="card border-l-4 border-l-sky-500">
+                                <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
                                     <div className="flex-1 space-y-3">
-                                        <h3 className="text-lg font-bold text-gray-900">{listing.title}</h3>
+                                        <h3 className="text-lg font-semibold text-slate-950">{listing.title}</h3>
 
-                                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm text-gray-600">
+                                        <div className="grid grid-cols-2 gap-4 text-sm text-slate-600 lg:grid-cols-4">
                                             <div>
-                                                <span className="text-gray-400">租金：</span>
-                                                <span className="text-primary-600 font-bold">¥{listing.rent}/月</span>
+                                                <span className="text-slate-400">租金：</span>
+                                                <span className="font-semibold text-slate-950">¥{listing.rent}/月</span>
                                             </div>
                                             <div>
-                                                <span className="text-gray-400">类型：</span>
+                                                <span className="text-slate-400">类型：</span>
                                                 {listing.rentType === 'WHOLE' ? '整租' : '合租'}
                                             </div>
                                             {listing.area && (
                                                 <div>
-                                                    <span className="text-gray-400">面积：</span>
+                                                    <span className="text-slate-400">面积：</span>
                                                     {listing.area}㎡
                                                 </div>
                                             )}
                                             <div>
-                                                <span className="text-gray-400">时间：</span>
+                                                <span className="text-slate-400">时间：</span>
                                                 {new Date(listing.createdAt).toLocaleDateString()}
                                             </div>
                                         </div>
 
-                                        <p className="text-sm text-gray-600">
-                                            <span className="text-gray-400">地址：</span>
+                                        <p className="text-sm text-slate-600">
+                                            <span className="text-slate-400">地址：</span>
                                             {listing.address}
                                         </p>
 
                                         {listing.author && (
-                                            <p className="text-xs text-gray-500 flex items-center">
-                                                <span className="text-gray-400">发布者：</span>
-                                                <span className="font-medium mr-2">{listing.author.nickname}</span>
-                                                <span className="text-gray-400">({listing.author.email})</span>
+                                            <p className="flex items-center text-xs text-slate-500">
+                                                <span className="text-slate-400">发布者：</span>
+                                                <span className="mr-2 font-medium">{listing.author.nickname}</span>
+                                                <span className="text-slate-400">({listing.author.email})</span>
                                             </p>
                                         )}
 
                                         {listing.status === 'REJECTED' && listing.rejectReason && (
-                                            <div className="p-3 bg-red-50 rounded-lg text-red-600 text-sm italic">
+                                            <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-600">
                                                 驳回原因：{listing.rejectReason}
                                             </div>
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col gap-2 w-full md:w-auto">
+                                    <div className="flex w-full flex-col gap-2 md:w-auto">
                                         <Link
                                             href={`/listings/${listing.id}`}
-                                            className="btn btn-secondary text-sm py-2"
+                                            className="btn btn-secondary text-sm"
                                         >
-                                            <ExternalLink className="w-4 h-4 mr-1" />
+                                            <ExternalLink className="mr-1 h-4 w-4" />
                                             查看详情
                                         </Link>
                                         {listing.status === 'PENDING' && (
                                             <button
                                                 onClick={() => openReviewModal(listing)}
-                                                className="btn btn-primary text-sm py-2"
+                                                className="btn btn-primary text-sm"
                                             >
-                                                <CheckCircle className="w-4 h-4 mr-1" />
+                                                <CheckCircle className="mr-1 h-4 w-4" />
                                                 立即审核
                                             </button>
                                         )}
                                         <button
-                                            onClick={() => handleDelete(listing.id)}
-                                            className="btn bg-red-50 text-red-600 hover:bg-red-100 text-sm py-2"
+                                            onClick={() => setPendingDelete(listing)}
+                                            className="btn btn-danger text-sm"
                                         >
-                                            <Trash2 className="w-4 h-4 mr-1" />
+                                            <Trash2 className="mr-1 h-4 w-4" />
                                             删除
                                         </button>
                                     </div>
@@ -202,7 +207,7 @@ export default function AdminPage() {
 
                         {pagination && pagination.totalPages > 1 && (
                             <div className="mt-8 flex justify-center">
-                                <Pagination current={pagination.page} total={pagination.totalPages} />
+                                <Pagination current={pagination.page} total={pagination.totalPages} onChange={setPage} />
                             </div>
                         )}
                     </div>
@@ -214,26 +219,26 @@ export default function AdminPage() {
             {/* 审核弹窗 */}
             {showReviewModal && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl animate-in fade-in zoom-in duration-200">
-                        <h2 className="text-2xl font-bold mb-2">房源审核</h2>
-                        <p className="text-gray-500 mb-6 line-clamp-1">{reviewingListing?.title}</p>
+                    <div className="w-full max-w-md rounded-[28px] border border-white/70 bg-white p-8 shadow-2xl animate-in fade-in zoom-in duration-200">
+                        <h2 className="mb-2 text-2xl font-semibold text-slate-950">房源审核</h2>
+                        <p className="mb-6 line-clamp-1 text-slate-500">{reviewingListing?.title}</p>
 
                         <div className="space-y-6">
-                            <div className="flex p-1 bg-gray-100 rounded-lg">
+                            <div className="flex rounded-2xl bg-slate-100 p-1">
                                 <button
                                     onClick={() => setReviewForm({ ...reviewForm, status: 'APPROVED' })}
-                                    className={`flex-1 flex items-center justify-center py-2 rounded-md font-medium transition-all ${reviewForm.status === 'APPROVED' ? 'bg-white text-green-600 shadow-sm' : 'text-gray-500'
+                                    className={`flex flex-1 items-center justify-center rounded-2xl py-2 font-medium transition-all ${reviewForm.status === 'APPROVED' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'
                                         }`}
                                 >
-                                    <CheckCircle className="w-4 h-4 mr-2" />
+                                    <CheckCircle className="mr-2 h-4 w-4" />
                                     通过
                                 </button>
                                 <button
                                     onClick={() => setReviewForm({ ...reviewForm, status: 'REJECTED' })}
-                                    className={`flex-1 flex items-center justify-center py-2 rounded-md font-medium transition-all ${reviewForm.status === 'REJECTED' ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500'
+                                    className={`flex flex-1 items-center justify-center rounded-2xl py-2 font-medium transition-all ${reviewForm.status === 'REJECTED' ? 'bg-white text-rose-600 shadow-sm' : 'text-slate-500'
                                         }`}
                                 >
-                                    <XCircle className="w-4 h-4 mr-2" />
+                                    <XCircle className="mr-2 h-4 w-4" />
                                     驳回
                                 </button>
                             </div>
@@ -264,7 +269,7 @@ export default function AdminPage() {
                             <button
                                 onClick={submitReview}
                                 disabled={reviewLoading}
-                                className={`btn flex-1 py-3 ${reviewForm.status === 'APPROVED' ? 'btn-primary' : 'bg-red-600 text-white hover:bg-red-700'
+                                className={`btn flex-1 ${reviewForm.status === 'APPROVED' ? 'btn-primary' : 'btn-danger'
                                     }`}
                             >
                                 {reviewLoading ? '提交中...' : '确认提交'}
@@ -273,6 +278,20 @@ export default function AdminPage() {
                     </div>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={!!pendingDelete}
+                title="删除房源"
+                description={pendingDelete ? `确定删除“${pendingDelete.title}”吗？此操作不可撤销。` : '确定删除当前房源吗？'}
+                confirmLabel="确认删除"
+                tone="danger"
+                loading={deleteLoading}
+                onCancel={() => {
+                    if (deleteLoading) return;
+                    setPendingDelete(null);
+                }}
+                onConfirm={handleDelete}
+            />
         </div>
     );
 }

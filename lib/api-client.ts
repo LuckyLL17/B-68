@@ -6,6 +6,10 @@ import { ApiResponse } from './types';
 
 const API_BASE_URL = '/api';
 
+export interface ApiRequestError extends Error {
+    status?: number;
+}
+
 class ApiClient {
     private get token(): string | null {
         if (typeof window !== 'undefined') {
@@ -40,7 +44,9 @@ class ApiClient {
                     window.location.href = '/login';
                 }
             }
-            throw new Error(data.error || '请求失败');
+            const error = new Error(data.error || '请求失败') as ApiRequestError;
+            error.status = response.status;
+            throw error;
         }
 
         return data;

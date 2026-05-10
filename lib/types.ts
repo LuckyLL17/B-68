@@ -41,6 +41,7 @@ export interface Listing {
     floor?: string;
     tags: string[];
     description?: string;
+    contactPhone?: string;
     images: string[];
     status: ListingStatus;
     rejectReason?: string;
@@ -63,6 +64,7 @@ export interface CreateListingInput {
     floor?: string;
     tags?: string[];
     description?: string;
+    contactPhone: string;
     images?: string[];
 }
 

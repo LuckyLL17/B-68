@@ -50,6 +50,7 @@ model Listing {
   floor       String?       // 楼层（如："3/18"）
   tags        String[]      // 标签（如：["近地铁", "有电梯", "精装修"]）
   description String?       // 详细描述
+  contactPhone String?      // 联系电话
   images      String[]      // 图片URL列表
   
   // === 审核相关 ===

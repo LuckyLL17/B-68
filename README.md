@@ -1,232 +1,184 @@
-# 🏠 租房信息发布与查询平台
+# 租房信息发布与查询平台
 
-面向大学生租房场景的 Web 平台，采用用户投稿 + 管理员审核的模式。
+面向大学生租房场景的 Next.js 全栈项目，采用“用户发布 + 管理员审核”模式。
 
-## 📋 功能特性
+## 功能概览
 
 ### 普通用户
-- ✅ 注册 / 登录
-- ✅ 发布租房信息
-- ✅ 查看自己发布的房源及审核状态
-- ✅ 浏览已审核通过的房源
+- 注册 / 登录
+- 发布房源
+- 填写联系电话
+- 上传房源图片
+- 查看自己发布的房源与审核状态
+- 浏览已审核通过的房源
+- 在详情页点击“立即联系”查看发布者电话
 
 ### 管理员
-- ✅ 查看所有待审核房源
-- ✅ 审核房源（通过 / 驳回）
-- ✅ 修改或删除违规房源
+- 查看待审核 / 已通过 / 已驳回的房源
+- 审核房源（通过 / 驳回）
+- 删除违规房源
 
-## 🛠 技术栈
+## 技术栈
 
 | 模块 | 技术 |
-|------|------|
-| 全栈框架 | Next.js 14 (App Router) |
-| 前端 UI | React + Tailwind CSS + Lucide React |
+| --- | --- |
+| 框架 | Next.js 14（App Router） |
+| 前端 | React 18 + Tailwind CSS + Lucide React |
+| 状态管理 | Zustand（客户端登录态） |
 | 数据库 | MongoDB |
 | ORM | Prisma |
-| 鉴权 | JWT + Cookie / LocalStorage |
-| 提示工具 | React Hot Toast |
+| 鉴权 | JWT（LocalStorage + Authorization Header） |
+| 通知 | React Hot Toast |
 | 部署 | Docker + Docker Compose |
 
-## 🚀 快速开始
+## 快速开始
 
-### 使用 Docker Compose（推荐）
+### 使用 Docker Compose
 
 ```bash
-# 克隆项目
-git clone <repository-url>
-cd zufang
-
-# 一键启动所有服务
 docker compose up -d
-
-# 查看日志
-docker compose logs -f
 ```
 
 启动后访问：
-- 🌐 平台首页：http://localhost:3000
-- 👨‍💼 管理后台：http://localhost:3000/admin
 
-### 默认管理员账户
+- 平台首页：`http://localhost:3000`
+- 管理后台：`http://localhost:3000/admin`
 
-系统启动后会自动创建默认管理员账户：
+### 管理员初始化（可选）
 
-| 项目 | 值 |
-|------|------|
-| 邮箱 | `admin@example.com` |
-| 密码 | `admin123` |
+系统仅在环境变量中显式提供 `ADMIN_SEED_EMAIL` 与 `ADMIN_SEED_PASSWORD` 时才会初始化管理员账户，不再内置默认账号密码。
 
-> ⚠️ 生产环境请务必修改默认密码！
+## 本地开发
 
-### 本地开发
+### 1. 启动 MongoDB
 
-#### 1. 启动 MongoDB
+推荐直接复用仓库里的 MongoDB 服务，这样 Replica Set 会自动初始化：
 
 ```bash
-# 使用 Docker 启动 MongoDB
-docker run -d --name mongodb \
-  -p 27017:27017 \
-  -e MONGO_INITDB_ROOT_USERNAME=admin \
-  -e MONGO_INITDB_ROOT_PASSWORD=zufang123456 \
-  mongo:7.0
+docker compose up -d mongodb
 ```
 
-#### 2. 启动应用
+### 2. 创建环境变量
 
 ```bash
-# 安装依赖
-npm install
-
-# 创建 .env 文件
 cp .env.example .env
+```
 
-# 生成 Prisma Client
+### 3. 安装依赖并初始化 Prisma
+
+```bash
+npm install
 npm run prisma:generate
-
-# 同步数据库
 npm run prisma:push
+```
 
-# 启动开发服务器
+### 4. 启动开发服务器
+
+```bash
 npm run dev
 ```
 
-## 📁 项目结构
+本地开发默认运行在：
 
-```
-zufang/
-├── docker-compose.yml      # Docker Compose 配置
-├── mongo-init.js           # MongoDB 初始化脚本
-├── README.md
-├── app/                    # Next.js App Router
-│   ├── api/                # API 路由
-│   ├── auth/               # 认证页面
-│   ├── listings/           # 房源详情
-│   ├── my-listings/        # 我的发布
-│   ├── admin/              # 管理后台
-│   ├── layout.tsx          # 全局布局
-│   └── page.tsx            # 首页
-├── components/             # React 组件
-├── contexts/               # React Context (Auth)
-├── lib/                    # 工具函数与服务层
-├── prisma/                 # 数据库模型
-├── public/                 # 静态资源
-├── Dockerfile              # Docker 构建文件
-└── tailwind.config.ts      # Tailwind 配置
+- `http://localhost:3001`
+
+## 环境变量
+
+`.env.example` 已提供最小可运行配置：
+
+```env
+DATABASE_URL="mongodb://localhost:27017/zufang?replicaSet=rs0&directConnection=true"
+JWT_SECRET="replace-this-with-a-strong-secret"
+NODE_ENV="development"
+
+# 可选：仅在需要跨域调用 API 时设置
+# CORS_ALLOWED_ORIGIN="http://localhost:3000"
+
+# 可选：启用管理员初始化（不再提供硬编码默认账号）
+# ADMIN_SEED_EMAIL="admin@example.com"
+# ADMIN_SEED_PASSWORD="replace-with-a-strong-password"
+# ADMIN_SEED_NICKNAME="管理员"
 ```
 
-## 📊 数据模型
+说明：
 
-### User（用户）
+- `DATABASE_URL` 需要连接到启用了 Replica Set 的 MongoDB。
+- 如果你是在宿主机上连接 `docker compose up -d mongodb` 启动的本地容器，需要加上 `directConnection=true`，否则 Prisma 会拿到容器内的副本集地址而无法解析。
+- `JWT_SECRET` 用于签发登录 Token，本地开发也建议修改为自己的值。
+- `CORS_ALLOWED_ORIGIN` 未设置时不会附加跨域响应头，建议仅在明确需要跨域时配置为单一受信任来源。
+- `ADMIN_SEED_*` 变量用于可选管理员初始化，建议使用高强度密码（至少 12 位）。
+- 项目没有额外的前端环境变量要求。
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | String | 主键 |
-| email | String | 邮箱（唯一） |
-| password | String | 密码（bcrypt 加密） |
-| nickname | String | 昵称 |
-| role | Enum | 角色（USER / ADMIN） |
-| createdAt | DateTime | 创建时间 |
-| updatedAt | DateTime | 更新时间 |
+## 常用脚本
 
-### Listing（房源）
+```bash
+npm run dev
+npm run build
+npm run start
+npm run prisma:generate
+npm run prisma:push
+npm run prisma:studio
+```
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | String | 主键 |
-| title | String | 标题 |
-| rent | Int | 月租金 |
-| address | String | 地址 |
-| rentType | Enum | 租房类型（WHOLE / SHARED） |
-| area | Float? | 面积（可选） |
-| floor | String? | 楼层（可选） |
-| tags | String[] | 标签 |
-| description | String? | 描述 |
-| images | String[] | 图片 URL |
-| status | Enum | 状态（PENDING / APPROVED / REJECTED） |
-| rejectReason | String? | 驳回原因 |
-| authorId | String | 发布者 ID |
-| createdAt | DateTime | 创建时间 |
-| updatedAt | DateTime | 更新时间 |
+## 项目结构
 
-## 🔌 API 接口
+```text
+app/
+  api/                 # API 路由
+  listings/[id]/       # 房源详情页
+  my-listings/         # 我的发布
+  publish/             # 发布房源
+  admin/               # 管理后台
+components/            # 页面与通用组件
+stores/                # Zustand 状态管理
+lib/                   # Prisma、鉴权、服务层、类型
+prisma/                # Prisma Schema
+```
+
+## 数据说明
+
+房源支持以下核心字段：
+
+- `title`：房源标题
+- `rent`：月租金
+- `address`：详细地址
+- `rentType`：整租 / 合租
+- `area` / `floor`：可选补充信息
+- `tags`：房源亮点
+- `description`：详细描述
+- `contactPhone`：联系电话
+- `images`：房源图片列表
+- `status`：审核状态
+
+## 图片上传说明
+
+当前版本为了便于本地直接运行，房源图片会以压缩后的字符串形式写入 MongoDB。
+
+- 优点：不依赖额外对象存储，开箱可用
+- 代价：不适合生产环境的大规模图片存储
+
+如果要上线，建议改为对象存储方案，例如 S3、Cloudinary 或 OSS。
+
+## API 概览
 
 ### 认证
 
-| 方法 | 路径 | 说明 | 权限 |
-|------|------|------|------|
-| POST | /api/auth/register | 用户注册 | 公开 |
-| POST | /api/auth/login | 用户登录 | 公开 |
-| GET | /api/auth/me | 获取当前用户 | 需登录 |
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
 ### 房源
 
-| 方法 | 路径 | 说明 | 权限 |
-|------|------|------|------|
-| GET | /api/listings | 获取房源列表（已审核） | 公开 |
-| GET | /api/listings/:id | 获取房源详情 | 公开/部分 |
-| POST | /api/listings | 发布房源 | 需登录 |
-| PUT | /api/listings/:id | 更新房源 | 作者 |
-| DELETE | /api/listings/:id | 删除房源 | 作者/管理员 |
-| GET | /api/listings/my | 获取我的房源 | 需登录 |
+- `GET /api/listings`
+- `GET /api/listings/:id`
+- `POST /api/listings`
+- `PUT /api/listings/:id`
+- `DELETE /api/listings/:id`
+- `GET /api/listings/my`
 
 ### 管理员
 
-| 方法 | 路径 | 说明 | 权限 |
-|------|------|------|------|
-| GET | /api/admin/listings | 获取房源列表 | 管理员 |
-| POST | /api/admin/listings/:id/review | 审核房源 | 管理员 |
-| PUT | /api/admin/listings/:id | 修改房源 | 管理员 |
-| DELETE | /api/admin/listings/:id | 删除房源 | 管理员 |
-
-## 🔐 管理员账户
-
-### 默认管理员
-
-系统首次启动时会自动创建默认管理员账户：
-- **邮箱**：`admin@example.com`
-- **密码**：`admin123`
-
-### 手动创建管理员
-
-如需创建其他管理员，可以先注册普通用户，然后通过 MongoDB 修改角色：
-
-```bash
-docker exec -it zufang-mongodb mongosh zufang --eval "db.users.updateOne({email:'your-email@example.com'}, {\$set:{role:'ADMIN'}})"
-```
-
-## 🔧 环境变量
-
-### 后端 (.env)
-
-```env
-DATABASE_URL="mongodb://localhost:27017/zufang?replicaSet=rs0"
-JWT_SECRET="your-super-secret-jwt-key-change-in-production"
-NODE_ENV="development"
-```
-
-> 注意：Prisma 需要 MongoDB 以 Replica Set 模式运行，Docker Compose 已自动配置。
-> 开发环境 MongoDB 无认证，依赖 Docker 网络隔离。生产环境请启用认证。
-
-### 前端 (.env)
-
-```env
-VITE_API_BASE_URL="http://localhost:3001"
-```
-
-## 📝 开发说明
-
-### 添加新的 API 端点
-
-1. 在 `backend/app/api/` 下创建对应目录和 `route.ts` 文件
-2. 在 `backend/lib/validations.ts` 中添加验证 Schema
-3. 使用 `lib/auth.ts` 中的函数进行权限验证
-
-### 添加新的页面
-
-1. 在 `frontend/src/views/` 下创建 Vue 组件
-2. 在 `frontend/src/router/index.ts` 中添加路由配置
-3. 如需调用 API，在 `frontend/src/api/` 下添加接口函数
-
-## 📄 许可证
-
-MIT License
+- `GET /api/admin/listings`
+- `POST /api/admin/listings/:id/review`
+- `PUT /api/admin/listings/:id`
+- `DELETE /api/admin/listings/:id`
