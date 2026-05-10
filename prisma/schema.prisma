@@ -25,6 +25,15 @@ model User {
   // 关联：用户发布的房源
   listings Listing[]
 
+  // 关联：用户浏览历史
+  viewHistory ViewHistory[]
+
+  // 关联：用户搜索历史
+  searchHistory SearchHistory[]
+
+  // 关联：用户标签
+  userTags UserTag[]
+
   @@map("users")
 }
 
@@ -79,4 +88,64 @@ enum ListingStatus {
   PENDING  // 待审核
   APPROVED // 已通过
   REJECTED // 已驳回
+}
+
+// ==================== 用户浏览历史模型 ====================
+// 记录用户浏览过的房源
+model ViewHistory {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  listingId String   @db.ObjectId
+  listing   Listing  @relation(fields: [listingId], references: [id])
+  viewedAt  DateTime @default(now())
+
+  @@index([userId, viewedAt(sort: Desc)])
+  @@map("view_history")
+}
+
+// ==================== 用户搜索历史模型 ====================
+// 记录用户的搜索条件
+model SearchHistory {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id])
+  keyword     String?  // 搜索关键词
+  rentType    RentType?
+  minRent     Int?
+  maxRent     Int?
+  searchCount Int      @default(1) // 搜索次数
+  lastSearchedAt DateTime @default(now())
+
+  @@index([userId, lastSearchedAt(sort: Desc)])
+  @@map("search_history")
+}
+
+// ==================== 用户标签模型 ====================
+// 基于用户行为为其打上的标签
+model UserTag {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  tag       UserTagType
+  confidence Float   @default(1.0) // 置信度 0-1
+  assignedAt DateTime @default(now())
+
+  @@unique([userId, tag])
+  @@index([userId])
+  @@map("user_tags")
+}
+
+// 用户标签类型枚举
+enum UserTagType {
+  FIRST_TIME_BUYER  // 刚需族
+  INVESTOR          // 投资者
+  FAMILY_ORIENTED   // 家庭导向
+  YOUNG_PROFESSIONAL // 年轻白领
+  STUDENT           // 学生群体
+  RENT_STABILIZER   // 长期租客
+  BARGAIN_HUNTER    // 价格敏感型
+  LUXURY_SEEKER     // 高端追求者
+  PET_OWNER         // 养宠人士
+  NEAR_METRO        // 交通优先
 }

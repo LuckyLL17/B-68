@@ -25,7 +25,23 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // 查询房源
     const listing = await prisma.listing.findUnique({
       where: { id },
-      include: {
+      select: {
+        id: true,
+        title: true,
+        rent: true,
+        address: true,
+        rentType: true,
+        area: true,
+        floor: true,
+        tags: true,
+        description: true,
+        contactPhone: true,
+        images: true,
+        status: true,
+        rejectReason: true,
+        authorId: true,
+        createdAt: true,
+        updatedAt: true,
         author: {
           select: {
             id: true,

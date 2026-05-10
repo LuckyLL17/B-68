@@ -2,15 +2,38 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { apiClient } from '@/lib/api-client';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function SearchFilter() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { isLoggedIn } = useAuthStore();
 
     const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
     const [rentType, setRentType] = useState(searchParams.get('rentType') || '');
     const [minRent, setMinRent] = useState(searchParams.get('minRent') || '');
     const [maxRent, setMaxRent] = useState(searchParams.get('maxRent') || '');
+
+    // 记录搜索历史
+    const recordSearch = async () => {
+        if (!isLoggedIn) return;
+
+        // 只有当至少有一个搜索条件时才记录
+        if (!keyword && !rentType && !minRent && !maxRent) return;
+
+        try {
+            await apiClient.post('/user-behavior/search-history', {
+                keyword: keyword || undefined,
+                rentType: rentType || undefined,
+                minRent: minRent ? parseInt(minRent) : undefined,
+                maxRent: maxRent ? parseInt(maxRent) : undefined,
+            });
+        } catch (error) {
+            // 静默失败，不影响用户体验
+            console.error('记录搜索历史失败:', error);
+        }
+    };
 
     const handleSearch = () => {
         const params = new URLSearchParams();
@@ -20,6 +43,9 @@ export default function SearchFilter() {
         if (maxRent) params.set('maxRent', maxRent);
         params.set('page', '1');
         router.push(`/?${params.toString()}`);
+
+        // 记录搜索历史
+        void recordSearch();
     };
 
     const resetFilters = () => {
