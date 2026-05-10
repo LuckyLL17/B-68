@@ -56,7 +56,28 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         status,
         rejectReason: status === 'REJECTED' ? rejectReason : null,
       },
-      include: {
+    });
+    
+    // 查询完整的房源信息（包含作者）
+    const listingWithAuthor = await prisma.listing.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        rent: true,
+        address: true,
+        rentType: true,
+        area: true,
+        floor: true,
+        tags: true,
+        description: true,
+        contactPhone: true,
+        images: true,
+        status: true,
+        rejectReason: true,
+        authorId: true,
+        createdAt: true,
+        updatedAt: true,
         author: {
           select: {
             id: true,
@@ -69,7 +90,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     
     // 6. 返回结果
     const message = status === 'APPROVED' ? '房源已通过审核' : '房源已驳回';
-    return successResponse(updatedListing, message);
+    return successResponse(listingWithAuthor, message);
     
   } catch (error) {
     console.error('Review listing error:', error);

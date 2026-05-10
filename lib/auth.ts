@@ -4,7 +4,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { NextRequest } from 'next/server';
-import { Role } from '@prisma/client';
+import { Role } from './types';
 
 // JWT 密钥，从环境变量读取
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-do-not-use-in-production';
