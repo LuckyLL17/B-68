@@ -25,6 +25,15 @@ model User {
   // 关联：用户发布的房源
   listings Listing[]
 
+  // 关联：用户浏览历史
+  browsingHistories BrowsingHistory[]
+  // 关联：用户搜索历史
+  searchHistories SearchHistory[]
+  // 关联：用户画像标签
+  profileTags UserProfileTag[]
+  // 关联：用户行为统计
+  behaviorStats UserBehaviorStats?
+
   @@map("users")
 }
 
@@ -79,4 +88,119 @@ enum ListingStatus {
   PENDING  // 待审核
   APPROVED // 已通过
   REJECTED // 已驳回
+}
+
+// ==================== 用户行为分析相关模型 ====================
+
+// 浏览历史模型
+// 记录用户浏览过的房源信息
+model BrowsingHistory {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  listingId  String   @db.ObjectId
+  // 浏览的房源信息（冗余存储，方便快速展示）
+  listingTitle String
+  listingRent  Int
+  listingAddress String
+  listingCoverImage String?
+  // 浏览时长（秒）
+  viewDuration Int @default(0)
+  // 是否收藏
+  isFavorited Boolean @default(false)
+  // 浏览时间
+  viewedAt   DateTime @default(now())
+
+  // 关联
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, viewedAt(sort: Desc)])
+  @@map("browsing_histories")
+}
+
+// 搜索历史模型
+// 记录用户的搜索条件
+model SearchHistory {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  // 搜索关键字
+  keyword    String?
+  // 搜索条件（JSON格式存储完整搜索参数）
+  searchParams Json
+  // 搜索结果数量
+  resultCount Int @default(0)
+  // 搜索时间
+  searchedAt DateTime @default(now())
+
+  // 关联
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, searchedAt(sort: Desc)])
+  @@map("search_histories")
+}
+
+// 用户画像标签类型枚举
+enum UserTagType {
+  DEMAND      // 需求类型：刚需族、改善型等
+  INVESTMENT  // 投资倾向：投资者、自住型等
+  BUDGET      // 预算等级：经济型、轻奢型等
+  PREFERENCE  // 偏好类型：近地铁、精装修等
+  BEHAVIOR    // 行为特征：活跃用户、谨慎决策等
+}
+
+// 用户画像标签模型
+// 根据用户行为自动生成的标签
+model UserProfileTag {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  // 标签名称（如："刚需族"、"投资者"）
+  tagName    String
+  // 标签类型
+  tagType    UserTagType
+  // 标签权重/置信度 (0-100)
+  confidence Int @default(50)
+  // 标签来源描述
+  source     String?
+  // 标签创建时间
+  createdAt  DateTime @default(now())
+  // 标签更新时间
+  updatedAt  DateTime @updatedAt
+
+  // 关联
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tagType])
+  @@map("user_profile_tags")
+}
+
+// 用户行为统计模型
+// 聚合用户的行为数据，用于画像分析
+model UserBehaviorStats {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @unique @db.ObjectId
+  // 浏览行为统计
+  totalBrowsed    Int @default(0)      // 总浏览房源数
+  avgViewDuration Float @default(0)    // 平均浏览时长（秒）
+  // 搜索行为统计
+  totalSearches   Int @default(0)      // 总搜索次数
+  // 预算偏好统计
+  minBudget       Int?                 // 最低预算
+  maxBudget       Int?                 // 最高预算
+  avgBudget       Float?               // 平均预算
+  // 面积偏好统计
+  preferredMinArea Float?              // 偏好最小面积
+  preferredMaxArea Float?              // 偏好最大面积
+  // 户型偏好
+  preferredRentType String?            // 偏好租房类型：整租/合租
+  // 区域偏好
+  preferredLocations String[]          // 偏好区域列表
+  // 最后活跃时间
+  lastActiveAt    DateTime @default(now())
+  // 统计更新时间
+  updatedAt       DateTime @updatedAt
+
+  // 关联
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_behavior_stats")
 }

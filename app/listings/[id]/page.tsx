@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { CalendarDays, LayoutGrid, MapPin, Ruler, Tag, User } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import Navbar from '@/components/layout/Navbar';
@@ -9,6 +9,7 @@ import ContactPanel from '@/components/listing/ContactPanel';
 import ListingImageGallery from '@/components/listing/ListingImageGallery';
 import { ApiRequestError, apiClient } from '@/lib/api-client';
 import { Listing } from '@/lib/types';
+import { useAuth } from '@/stores/auth-store';
 
 interface ListingDetailResponse {
     data: Listing;
@@ -52,6 +53,41 @@ export default function ListingDetailPage({
     const [listing, setListing] = useState<Listing | null>(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
+    const { user } = useAuth();
+    const viewStartTime = useRef<number>(Date.now());
+    const browsingHistoryId = useRef<string | null>(null);
+
+    const recordBrowsingHistory = async (listingData: Listing) => {
+        if (!user) return;
+
+        try {
+            const res = await apiClient.post<{ data: { id: string } }>('/user/browsing-history', {
+                listingId: listingData.id,
+                listingTitle: listingData.title,
+                listingRent: listingData.rent,
+                listingAddress: listingData.address,
+                listingCoverImage: listingData.images?.[0],
+            });
+            browsingHistoryId.current = res.data.id;
+        } catch (error) {
+            console.error('记录浏览历史失败:', error);
+        }
+    };
+
+    const updateViewDuration = async () => {
+        if (!user || !browsingHistoryId.current) return;
+
+        const viewDuration = Math.floor((Date.now() - viewStartTime.current) / 1000);
+        if (viewDuration < 5) return;
+
+        try {
+            await apiClient.put(`/user/browsing-history/${browsingHistoryId.current}`, {
+                viewDuration,
+            });
+        } catch (error) {
+            console.error('更新浏览时长失败:', error);
+        }
+    };
 
     useEffect(() => {
         const fetchListing = async () => {
@@ -61,6 +97,7 @@ export default function ListingDetailPage({
             try {
                 const res = await apiClient.get<ListingDetailResponse>(`/listings/${params.id}`);
                 setListing(res.data);
+                void recordBrowsingHistory(res.data);
             } catch (error) {
                 const apiError = error as ApiRequestError;
                 if (apiError.status === 404) {
@@ -76,7 +113,11 @@ export default function ListingDetailPage({
         };
 
         void fetchListing();
-    }, [params.id]);
+
+        return () => {
+            void updateViewDuration();
+        };
+    }, [params.id, user]);
 
     if (loading) {
         return (

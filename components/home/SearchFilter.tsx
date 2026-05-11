@@ -1,24 +1,68 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { apiClient } from '@/lib/api-client';
+import { useAuth } from '@/stores/auth-store';
+import { ListingQuery } from '@/lib/types';
 
 export default function SearchFilter() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { user } = useAuth();
 
     const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
     const [rentType, setRentType] = useState(searchParams.get('rentType') || '');
     const [minRent, setMinRent] = useState(searchParams.get('minRent') || '');
     const [maxRent, setMaxRent] = useState(searchParams.get('maxRent') || '');
+    const [searchResultCount, setSearchResultCount] = useState(0);
 
-    const handleSearch = () => {
+    const recordSearchHistory = async (searchParams: ListingQuery, resultCount: number) => {
+        if (!user) return;
+
+        try {
+            await apiClient.post('/user/search-history', {
+                keyword: keyword || undefined,
+                searchParams,
+                resultCount,
+            });
+        } catch (error) {
+            console.error('记录搜索历史失败:', error);
+        }
+    };
+
+    useEffect(() => {
+        const totalParam = searchParams.get('total');
+        if (totalParam) {
+            setSearchResultCount(parseInt(totalParam, 10));
+        }
+    }, [searchParams]);
+
+    const handleSearch = async () => {
         const params = new URLSearchParams();
         if (keyword) params.set('keyword', keyword);
         if (rentType) params.set('rentType', rentType);
         if (minRent) params.set('minRent', minRent);
         if (maxRent) params.set('maxRent', maxRent);
         params.set('page', '1');
+
+        const queryParams: ListingQuery = {
+            keyword: keyword || undefined,
+            rentType: rentType as 'WHOLE' | 'SHARED' | undefined,
+            minRent: minRent ? parseInt(minRent, 10) : undefined,
+            maxRent: maxRent ? parseInt(maxRent, 10) : undefined,
+        };
+
+        if (keyword || rentType || minRent || maxRent) {
+            try {
+                const res = await apiClient.get<{ data: { pagination: { total: number } } }>(`/listings?${params.toString()}`);
+                const resultCount = res.data?.pagination?.total || 0;
+                void recordSearchHistory(queryParams, resultCount);
+            } catch (error) {
+                void recordSearchHistory(queryParams, 0);
+            }
+        }
+
         router.push(`/?${params.toString()}`);
     };
 
