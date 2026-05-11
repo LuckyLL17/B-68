@@ -32,17 +32,17 @@ function selectFields<T extends Record<string, any>>(
 // 模拟 Prisma Client API
 export const prisma = {
   user: {
-    findUnique: async ({ where }: { where: { email?: string; id?: string } }) => {
+    findUnique: async ({ where, select }: { where: { email?: string; id?: string }; select?: any }) => {
       const user = await memoryDB.findUniqueUser(where);
       if (!user) return null;
       const { password, ...userWithoutPassword } = user;
-      return userWithoutPassword;
+      return select ? selectFields(userWithoutPassword, select) : userWithoutPassword;
     },
-    findFirst: async ({ where }: { where: { email?: string; id?: string } }) => {
+    findFirst: async ({ where, select }: { where: { email?: string; id?: string }; select?: any }) => {
       const user = await memoryDB.findUniqueUser(where);
       if (!user) return null;
       const { password, ...userWithoutPassword } = user;
-      return userWithoutPassword;
+      return select ? selectFields(userWithoutPassword, select) : userWithoutPassword;
     },
     create: async ({ data }: { data: any }) => {
       const user = await memoryDB.createUser(data);
@@ -116,6 +116,76 @@ export const prisma = {
     },
   },
   
+  // 浏览历史模拟
+  browsingHistory: {
+    findFirst: async ({ where }: { where: any }) => {
+      return memoryDB.findFirstBrowsingHistory(where);
+    },
+    findMany: async ({ where, orderBy, skip, take }: any = {}) => {
+      return memoryDB.findManyBrowsingHistories({ where, orderBy, skip, take });
+    },
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createBrowsingHistory(data);
+    },
+    update: async ({ where, data }: { where: any; data: any }) => {
+      return memoryDB.updateBrowsingHistory(where.id, data);
+    },
+    updateMany: async ({ where, data }: { where: any; data: any }) => {
+      return memoryDB.updateManyBrowsingHistories(where, data);
+    },
+    deleteMany: async ({ where }: { where: any }) => {
+      return memoryDB.deleteManyBrowsingHistories(where);
+    },
+    count: async ({ where }: { where?: any } = {}) => {
+      return memoryDB.countBrowsingHistories(where);
+    },
+  },
+
+  // 搜索历史模拟
+  searchHistory: {
+    findMany: async ({ where, orderBy, skip, take }: any = {}) => {
+      return memoryDB.findManySearchHistories({ where, orderBy, skip, take });
+    },
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createSearchHistory(data);
+    },
+    deleteMany: async ({ where }: { where: any }) => {
+      return memoryDB.deleteManySearchHistories(where);
+    },
+    count: async ({ where }: { where?: any } = {}) => {
+      return memoryDB.countSearchHistories(where);
+    },
+  },
+
+  // 用户画像标签模拟
+  userProfileTag: {
+    findMany: async ({ where, orderBy }: any = {}) => {
+      return memoryDB.findManyUserProfileTags({ where, orderBy });
+    },
+    findFirst: async ({ where }: { where: any }) => {
+      return memoryDB.findFirstUserProfileTag(where);
+    },
+    create: async ({ data }: { data: any }) => {
+      return memoryDB.createUserProfileTag(data);
+    },
+    update: async ({ where, data }: { where: any; data: any }) => {
+      return memoryDB.updateUserProfileTag(where.id, data);
+    },
+    deleteMany: async ({ where }: { where: any }) => {
+      return memoryDB.deleteManyUserProfileTags(where);
+    },
+  },
+
+  // 用户行为统计模拟
+  userBehaviorStats: {
+    findUnique: async ({ where }: { where: any }) => {
+      return memoryDB.findUniqueUserBehaviorStats(where);
+    },
+    upsert: async ({ where, create, update }: { where: any; create: any; update: any }) => {
+      return memoryDB.upsertUserBehaviorStats(where.userId, create, update);
+    },
+  },
+
   // 模拟 $transaction
   $transaction: async <T>(promises: Promise<T>[]): Promise<T[]> => {
     return Promise.all(promises);
